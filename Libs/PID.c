@@ -127,12 +127,23 @@ void controller_start()
         current_controller.wd_timeout = commHandler.inputMemMap.input_registers.wd_timeout;
         current_controller.oc_threshold = commHandler.inputMemMap.input_registers.oc_threshold_pc;
 
+        // A stop (nEN, E-Stop, OC) may have fired since the caller checked the
+        // start condition: re-check it with interrupts off so a stop can't slip in.
+        __disable_irq();
+        if((commHandler.outputMemMap.raw_output_data[0] & PC_FLT_MASK) != 0
+        || HAL_GPIO_ReadPin(nEN_GPIO_Port, nEN_Pin) == GPIO_PIN_SET)
+        {
+            __enable_irq();
+            return;
+        }
+
         // Set status flags
         run = 1; // Internal Run flag
         commHandler.outputMemMap.output_registers.precharging = 1;
 
         // Start Control loop
         HAL_TIM_Base_Start_IT(&htim1);
+        __enable_irq();
 
         // Reset Max recorded PC current
         commHandler.outputMemMap.output_registers.pc_max_current = 0.0f;
