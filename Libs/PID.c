@@ -203,9 +203,8 @@ void controller_run()
             out->output_registers.precharging = 0;
             HAL_GPIO_WritePin(INT_GPIO_Port, INT_Pin, GPIO_PIN_SET);
 
-            /* Disable controller */
-            // HAL_TIM_Base_Stop_IT(&htim1);
-            // TIM3->CCR4 = 0;
+            /* Turn off precharge switch; keep TIM1 running so bypass branch tracks bp_max_current */
+            TIM3->CCR4 = 0;
             PID_Reset(&current_controller);
             return;
         }
